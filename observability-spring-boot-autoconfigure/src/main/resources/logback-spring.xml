@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <!-- 从Spring配置读取 -->
+    <springProperty scope="context" name="SERVICE_NAME" source="spring.application.name" defaultValue="unknown"/>
+    <springProperty scope="context" name="ENVIRONMENT" source="spring.profiles.active" defaultValue="dev"/>
+
+    <!-- 使用自定义配置 -->
+    <springProperty scope="context" name="LOG_PATH" source="logging.file.path" defaultValue="logs"/>
+    <springProperty scope="context" name="MAX_FILE_SIZE" source="logging.logback.rollingpolicy.max-file-size" defaultValue="200MB"/>
+    <springProperty scope="context" name="MAX_HISTORY" source="logging.logback.rollingpolicy.max-history" defaultValue="180"/>
+    <springProperty scope="context" name="TOTAL_SIZE_CAP" source="logging.logback.rollingpolicy.total-size-cap" defaultValue="200GB"/>
+
+    <conversionRule conversionWord="clr" converterClass="org.springframework.boot.logging.logback.ColorConverter"/>
+    <conversionRule conversionWord="wex" converterClass="org.springframework.boot.logging.logback.WhitespaceThrowableProxyConverter"/>
+    <conversionRule conversionWord="wEx" converterClass="org.springframework.boot.logging.logback.ExtendedWhitespaceThrowableProxyConverter"/>
+
+    <!-- 本地变量 -->
+    <property name="LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %highlight(%-5level) %clr([${SERVICE_NAME:-}:${ENVIRONMENT:-}]){cyan} [%X{serverIp:-}:%X{serverPort:-}] [%thread] %clr(%logger:%L){cyan} %clr(%X{traceId:-}){green} %clr(%X{spanId:-}){magenta} %clr(%X{method:-}){yellow} %X{uri:-} %X{status:-} %X{duration:-} - %msg%n%ex{full}"/>
+
+    <!-- Console Appender -->
+    <appender name="CONSOLE_TEXT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+
+            <timeZone>Asia/Shanghai</timeZone>
+            <timestampPattern>yyyy-MM-dd HH:mm:ss.SSS</timestampPattern>
+
+            <fieldNames>
+                <timestamp>timestamp</timestamp>
+                <version>[ignore]</version>
+                <level>level</level>
+                <levelValue>[ignore]</levelValue>
+                <thread>thread</thread>
+                <logger>logger</logger>
+                <message>message</message>
+                <stackTrace>exception</stackTrace>
+            </fieldNames>
+
+            <customFields>{"service":"${SERVICE_NAME}", "environment": "${ENVIRONMENT}"}</customFields>
+
+            <includeContext>false</includeContext>
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <includeMdcKeyName>spanId</includeMdcKeyName>
+            <includeMdcKeyName>serverIp</includeMdcKeyName>
+            <includeMdcKeyName>serverPort</includeMdcKeyName>
+            <includeMdcKeyName>method</includeMdcKeyName>
+            <includeMdcKeyName>uri</includeMdcKeyName>
+            <includeMdcKeyName>status</includeMdcKeyName>
+            <includeMdcKeyName>duration</includeMdcKeyName>
+
+            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <!-- 缩短类名长度,类名缩短到 30 字符以内（避免太长） -->
+                <shortenedClassNameLength>30</shortenedClassNameLength>
+                <!-- 每个异常栈最多显示 30 层堆栈 -->
+                <maxDepthPerThrowable>30</maxDepthPerThrowable>
+                <!-- 整个异常栈最大 4096 字符 -->
+                <maxLength>4096</maxLength>
+                <!-- 根因异常优先显示（方便排查） -->
+                <rootCauseFirst>true</rootCauseFirst>
+            </throwableConverter>
+        </encoder>
+    </appender>
+
+    <!-- File Appender -->
+    <appender name="FILE_JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_PATH}/application.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- 文件名模式,日志滚动后文件命名规则。%d 表示日期，%i 表示当日内的分片编号,例如：application.2025-11-10.0.log、application.2025-11-10.1.log -->
+            <fileNamePattern>${LOG_PATH}/application.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <!-- 单个日志文件最大体积。超过这个值就会生成新的文件, 100MB 表示每个日志文件最大 100MB-->
+            <maxFileSize>${MAX_FILE_SIZE}</maxFileSize>
+            <!-- 保留的历史天数（按日期），超过的自动删除,30 表示仅保留 30 天的日志 -->
+            <maxHistory>${MAX_HISTORY}</maxHistory>
+            <!-- 所有历史日志的总大小上限，超出后会删除最旧的日志,10GB 表示总共最多保存 10GB 的日志 -->
+            <totalSizeCap>${TOTAL_SIZE_CAP}</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+
+            <timeZone>Asia/Shanghai</timeZone>
+            <timestampPattern>yyyy-MM-dd HH:mm:ss.SSS</timestampPattern>
+
+            <fieldNames>
+                <timestamp>timestamp</timestamp>
+                <version>[ignore]</version>
+                <level>level</level>
+                <levelValue>[ignore]</levelValue>
+                <thread>thread</thread>
+                <logger>logger</logger>
+                <message>message</message>
+                <stackTrace>exception</stackTrace>
+            </fieldNames>
+
+            <customFields>{"service":"${SERVICE_NAME}", "environment": "${ENVIRONMENT}"}</customFields>
+
+            <includeContext>false</includeContext>
+            <includeMdcKeyName>traceId</includeMdcKeyName>
+            <includeMdcKeyName>spanId</includeMdcKeyName>
+            <includeMdcKeyName>serverIp</includeMdcKeyName>
+            <includeMdcKeyName>serverPort</includeMdcKeyName>
+            <includeMdcKeyName>method</includeMdcKeyName>
+            <includeMdcKeyName>uri</includeMdcKeyName>
+            <includeMdcKeyName>status</includeMdcKeyName>
+            <includeMdcKeyName>duration</includeMdcKeyName>
+
+            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <!-- 缩短类名长度,类名缩短到 30 字符以内（避免太长） -->
+                <shortenedClassNameLength>30</shortenedClassNameLength>
+                <!-- 每个异常栈最多显示 30 层堆栈 -->
+                <maxDepthPerThrowable>30</maxDepthPerThrowable>
+                <!-- 整个异常栈最大 4096 字符 -->
+                <maxLength>4096</maxLength>
+                <!-- 根因异常优先显示（方便排查） -->
+                <rootCauseFirst>true</rootCauseFirst>
+            </throwableConverter>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE_TEXT"/>
+        <appender-ref ref="FILE_JSON"/>
+    </root>
+</configuration>

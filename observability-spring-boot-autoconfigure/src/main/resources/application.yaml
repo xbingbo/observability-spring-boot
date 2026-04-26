@@ -1,0 +1,78 @@
+management:
+  # 管理端点配置。
+  endpoints:
+    web:
+      base-path: /actuator # Web端点的基础路径。相对于servlet上下文路径或WebFlux基础路径。
+      exposure: # 应该包含的端点ID或'*'表示所有端点。
+        include: health,prometheus,loggers,env
+  # 端点特定配置。
+  endpoint:
+    health:
+      show-details: always # 显示完整的健康详情
+      show-components: always # 显示组件健康详情
+      probes:
+        enabled: true # 启用健康探测端点。
+
+  health:
+    defaults:
+      enabled: true
+    diskspace:
+      enabled: true
+    db:
+      enabled: true
+    elasticsearch:
+      enabled: true
+    redis:
+      enabled: true
+
+  # 指标配置。
+  metrics:
+    enable:
+      jvm: true
+      logback: true
+      all: true
+    tags: # 应用于每个指标的通用标签。
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true # 为HTTP请求指标启用百分位直方图。
+
+  # 跟踪配置。
+  tracing:
+    enabled: true # 启用分布式跟踪。
+    sampling:
+      probability: 1.0
+
+
+  # Prometheus指标导出配置。
+  prometheus:
+    metrics:
+      export:
+        enabled: true # 是否启用Prometheus指标导出。
+
+  # otlp导出配置。
+  otlp:
+    tracing:
+      export:
+        enabled: false # 是否启用OTLP追踪导出。
+      endpoint: http://localhost:4317 # OTLP追踪导出器的端点URL。
+
+    metrics:
+      export:
+        enabled: false # 是否启用OTLP指标导出。
+        url: http://localhost:4317 # OTLP指标导出器的URL。
+
+    logging:
+      export:
+        enabled: false # 是否启用OTLP日志记录导出。
+      endpoint: http://localhost:4317 # OTLP日志记录导出器的端点URL。
+# 日志配置
+logging:
+  file:
+    path: logs # 日志路径
+  logback:
+    rollingpolicy: # 日志滚动策略
+      max-file-size: 200MB # 单个日志文件最大体积
+      max-history: 180 # 保留的历史天数
+      total-size-cap: 200GB # 所有历史日志的总大小上限，超出后会删除最旧的日志
